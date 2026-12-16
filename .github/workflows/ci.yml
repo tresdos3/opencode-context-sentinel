@@ -1,0 +1,114 @@
+name: CI
+
+# Authored, not executed yet. CI green is necessary, not sufficient: release
+# still requires the R6 OpenCode 2.5.1 runtime matrix (SDK absent and present),
+# the tag-based GitHub install check, update/rollback verification and the D12
+# owner checkpoints. Release authorization is NOT GRANTED.
+#
+# Actions are pinned by commit SHA (supply-chain hygiene, decision D11).
+# Secret scanning and push protection are repository settings, not workflow
+# steps: enable them in GitHub Settings -> Code security.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # The only validated development toolchain.
+          node-version: 26.13.1
+          cache: npm
+
+      # Requires the tracked lockfile (owner decision D4).
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Pack validation
+        run: npm run check:pack
+
+      # Decision D7: a production critical or high blocks (high only with a
+      # signed exception; none is encoded here, so it fails closed).
+      - name: Dependency audit (production)
+        run: npm audit --omit=dev --audit-level=high
+
+      # The tar high lives in the dev/peer tree and is covered by the
+      # owner-approved exception once signed (currently unsigned); criticals
+      # in any tree still block.
+      - name: Dependency audit (full tree, criticals)
+        run: npm audit --audit-level=critical
+
+      - name: Pack artifact
+        run: npm pack --ignore-scripts
+
+      # Consumer-shape audit: the repository's own production tree is empty,
+      # so the real exposure (the peer-installed SDK chain) is only visible
+      # after installing the packed artifact like a user would.
+      - name: Consumer-shape audit
+        run: |
+          set -euo pipefail
+          CONSUMER="$RUNNER_TEMP/consumer"
+          rm -rf "$CONSUMER"
+          mkdir -p "$CONSUMER"
+          cd "$CONSUMER"
+          npm init -y > /dev/null
+          TARBALLS=("$GITHUB_WORKSPACE"/*.tgz)
+          if [ "${#TARBALLS[@]}" -ne 1 ]; then
+            echo "expected exactly one packed tarball, found ${#TARBALLS[@]}"
+            exit 1
+          fi
+          npm install --ignore-scripts --no-audit --no-fund "${TARBALLS[0]}"
+          # Canary: if the SDK chain is not detectable, the audit below would
+          # silently pass on an empty tree, so this must fail hard.
+          npm ls tar
+          # Capture JSON for the policy script; the script, not this pipeline,
+          # decides the exit code (critical fails, high needs a signed exception).
+          npm audit --omit=dev --json > consumer-audit.json || true
+          node "$GITHUB_WORKSPACE/scripts/audit-policy.mjs" \
+            consumer-audit.json \
+            "$GITHUB_WORKSPACE/docs/reports/security-exceptions.json"
+          # Criticals in the full consumer tree always block.
+          npm audit --audit-level=critical
+
+      - name: Upload consumer audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: consumer-audit
+          path: ${{ runner.temp }}/consumer/consumer-audit.json
+          retention-days: 14
+          if-no-files-found: ignore
+          overwrite: true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opencode-context-sentinel
+          path: "*.tgz"
+          retention-days: 14
+          if-no-files-found: error
+          overwrite: true
