@@ -13,6 +13,12 @@ export type RecommendedAction =
   | "prepare_handoff"
   | "inspect";
 
+export type TelemetrySource =
+  | "measured"
+  | "estimated"
+  | "fallback"
+  | "unavailable";
+
 export interface ContextSnapshot {
   sessionId: string;
   observedAt: number;
@@ -22,6 +28,8 @@ export interface ContextSnapshot {
   recentMessageCount?: number;
   recentToolCallCount?: number;
   compactionCount?: number;
+  compactionTrigger?: number;
+  source?: TelemetrySource;
   objectiveChanged?: boolean;
   taskCompleted?: boolean;
 }

@@ -1,4 +1,5 @@
 import type { ContextSnapshot, HealthAssessment } from "./context";
+import { formatPercent } from "./percent";
 
 export interface EvaluatorConfig {
   attentionAt: number;
@@ -10,6 +11,36 @@ export const DEFAULT_EVALUATOR_CONFIG: EvaluatorConfig = {
   compactAt: 0.85,
 };
 
+function isUsableUtilization(value: number | undefined): value is number {
+  return value !== undefined && Number.isFinite(value) && value >= 0;
+}
+
+function isUsableTokenCount(value: number | undefined): value is number {
+  return value !== undefined && Number.isFinite(value) && value >= 0;
+}
+
+function isUsableContextLimit(value: number | undefined): value is number {
+  return value !== undefined && Number.isFinite(value) && value > 0;
+}
+
+/**
+ * Effective context utilization: an explicit value shadows the token ratio,
+ * and unusable inputs yield undefined. Shared by the evaluator and the UI so
+ * both always display the same number.
+ */
+export function resolveUtilization(snapshot: ContextSnapshot): number | undefined {
+  const explicitUtilization = snapshot.utilization;
+  if (explicitUtilization !== undefined) {
+    return isUsableUtilization(explicitUtilization) ? explicitUtilization : undefined;
+  }
+  if (!isUsableTokenCount(snapshot.usedTokens) || !isUsableContextLimit(snapshot.contextLimit)) {
+    return undefined;
+  }
+  const ratio = snapshot.usedTokens / snapshot.contextLimit;
+  // A ratio whose percentage is not finite cannot be displayed or explained.
+  return isUsableUtilization(ratio) && Number.isFinite(ratio * 100) ? ratio : undefined;
+}
+
 /**
  * Deterministic, explainable baseline rules.
  * This deliberately does not infer topic drift from raw text.
@@ -19,13 +50,7 @@ export function evaluateContext(
   config: EvaluatorConfig = DEFAULT_EVALUATOR_CONFIG,
 ): HealthAssessment {
   const reasons: HealthAssessment["reasons"] = [];
-  const utilization =
-    snapshot.utilization ??
-    (snapshot.usedTokens !== undefined &&
-    snapshot.contextLimit !== undefined &&
-    snapshot.contextLimit > 0
-      ? snapshot.usedTokens / snapshot.contextLimit
-      : undefined);
+  const utilization = resolveUtilization(snapshot);
 
   if (snapshot.taskCompleted) {
     reasons.push({
@@ -55,7 +80,7 @@ export function evaluateContext(
     };
   }
 
-  if (utilization === undefined || !Number.isFinite(utilization)) {
+  if (utilization === undefined) {
     return {
       level: "unknown",
       recommendedAction: "inspect",
@@ -72,7 +97,7 @@ export function evaluateContext(
     reasons.push({
       code: "high_context_utilization",
       title: "High context utilization",
-      detail: `Context utilization is ${(utilization * 100).toFixed(0)}%. Consider compacting before continuing.`,
+      detail: `Context utilization is ${formatPercent(utilization)}. Consider compacting before continuing.`,
       evidence: { utilization },
     });
     return {
@@ -87,7 +112,7 @@ export function evaluateContext(
     reasons.push({
       code: "elevated_context_utilization",
       title: "Elevated context utilization",
-      detail: `Context utilization is ${(utilization * 100).toFixed(0)}%. Keep an eye on further growth.`,
+      detail: `Context utilization is ${formatPercent(utilization)}. Keep an eye on further growth.`,
       evidence: { utilization },
     });
     return {
@@ -104,7 +129,7 @@ export function evaluateContext(
     reasons: [{
       code: "within_normal_range",
       title: "No context warning",
-      detail: `Context utilization is ${(utilization * 100).toFixed(0)}%, below the attention threshold.`,
+      detail: `Context utilization is ${formatPercent(utilization)}, below the attention threshold.`,
       evidence: { utilization },
     }],
     assessedAt: snapshot.observedAt,
