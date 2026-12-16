@@ -138,7 +138,7 @@ This package exports two parts:
 
 The modular plugin API and package export structure follow the current OpenCode plugin documentation. Validate compatibility with the exact OpenCode version you target before publishing.
 
-`npm run check:pack` asserts the exact 20-file inventory (the size is printed, not asserted), the exact export keys and every `exports` target, no dev-only or test-like files under `src`, and no install lifecycle scripts. CI (`.github/workflows/ci.yml`) is authored, not executed - status unknown.
+`npm run check:pack` asserts the exact 21-file inventory (the size is printed, not asserted), the exact export keys and every `exports` target, no dev-only or test-like files under `src`, and no install lifecycle scripts. CI (`.github/workflows/ci.yml`) is authored, not executed - status unknown.
 
 ## Development status
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Asserts that the packed artifact is exactly the runtime surface:
- * package.json, README.md, LICENSE, every .ts/.tsx file under src/, and every
- * path declared in package.json `exports`.
+ * package.json, README.md, SECURITY.md, LICENSE, every .ts/.tsx file under
+ * src/, and every path declared in package.json `exports`.
  *
  * Fails on any dev-only file, a missing export target, a test-like file under
  * src/, or an install-time lifecycle script (preinstall/install/postinstall/
@@ -15,7 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const ALWAYS_SHIPPED = ["LICENSE", "README.md", "package.json"];
+const ALWAYS_SHIPPED = ["LICENSE", "README.md", "SECURITY.md", "package.json"];
 const FORBIDDEN_PREFIXES = /^(tests|docs|\.opencode|templates|skills)\//;
 const FORBIDDEN_FILES = new Set([
   "opencode.jsonc",
