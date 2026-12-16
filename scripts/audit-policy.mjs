@@ -31,7 +31,8 @@ const parseDay = (value) => {
     return undefined;
   }
   const time = Date.parse(`${value}T00:00:00Z`);
-  return Number.isFinite(time) ? time : undefined;
+  if (!Number.isFinite(time)) return undefined;
+  return new Date(time).toISOString().slice(0, 10) === value ? time : undefined;
 };
 
 let audit;
@@ -135,6 +136,8 @@ for (const entry of high) {
     const expires = parseDay(exception.expires);
     const review = parseDay(exception.review);
     if (signedAt === undefined || expires === undefined || review === undefined) return false;
+    if (signedAt > today) return false;
+    if (expires <= signedAt) return false;
     if (expires < today || review < today) return false;
     if (expires - signedAt > MAX_VALIDITY_DAYS * DAY_MS) return false;
     const listed = new Set(

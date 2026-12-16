@@ -38,6 +38,13 @@ jobs:
           node-version: 26.13.1
           cache: npm
 
+      # Pin npm to the exact packageManager version declared in package.json.
+      - name: Pin npm
+        run: |
+          set -euo pipefail
+          npm install -g npm@11.20.0
+          npm --version
+
       # Requires the tracked lockfile (owner decision D4).
       - name: Install
         run: npm ci
@@ -76,6 +83,7 @@ jobs:
           mkdir -p "$CONSUMER"
           cd "$CONSUMER"
           npm init -y > /dev/null
+          shopt -s nullglob
           TARBALLS=("$GITHUB_WORKSPACE"/*.tgz)
           if [ "${#TARBALLS[@]}" -ne 1 ]; then
             echo "expected exactly one packed tarball, found ${#TARBALLS[@]}"
@@ -105,6 +113,7 @@ jobs:
           overwrite: true
 
       - name: Upload artifact
+        if: always() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: opencode-context-sentinel

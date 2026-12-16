@@ -9,7 +9,7 @@
       "signedAt": null,
       "signature": null,
       "document": "EXC-2026-12-15-TAR.md",
-      "documentSha256": "b065b03c9c5ace3210e460e256da8d01c5d0f8f26b17a1782201be670b908c56",
+      "documentSha256": "7bffe291756938ca80add807415bb0d64bde2f64bb2ac6e62ba6b5968b80b5a1",
       "review": "2027-01-15",
       "expires": "2027-02-15",
       "advisories": [
