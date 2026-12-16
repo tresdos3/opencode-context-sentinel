@@ -4,9 +4,10 @@
   "description": "Explainable context health recommendations for OpenCode sessions",
   "type": "module",
   "license": "MIT",
+  "author": "Luis Juarez (tresdos3)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_USERNAME/opencode-context-sentinel.git"
+    "url": "https://github.com/tresdos3/opencode-context-sentinel"
   },
   "keywords": [
     "opencode",
@@ -29,19 +30,24 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepublishOnly": "npm run typecheck && npm test"
+    "check:pack": "node scripts/check-pack.mjs",
+    "prepack": "npm run check:pack",
+    "prepublishOnly": "npm run typecheck && npm test && npm run check:pack"
   },
-  "dependencies": {
-    "@opencode/plugin": "latest"
+  "engines": {
+    "bun": ">=1.4.4"
   },
+  "packageManager": "npm@11.20.0",
   "peerDependencies": {
-    "@opentui/core": ">=0.8.0",
-    "@opentui/solid": ">=0.8.0",
-    "solid-js": ">=1.9.0"
+    "@opencode/plugin": "~2.5.1",
+    "@opentui/core": "^0.9.17",
+    "@opentui/solid": "^0.9.17",
+    "solid-js": "^1.9.12"
   },
   "devDependencies": {
+    "@opencode/plugin": "2.5.1",
     "@types/bun": "latest",
     "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }
