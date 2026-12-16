@@ -2,70 +2,131 @@
 
 **An advisory context-health plugin for OpenCode.**
 
-Context Sentinel helps developers decide whether to continue a session, compact its context, fork an exploration, or start a fresh session. It surfaces observable signals and explains its recommendations. It does not make session changes automatically.
+Context Sentinel is an advisory context-health plugin for OpenCode. It is being built to help developers decide whether to continue a session, compact its context, fork an exploration, or start a fresh session, using observable signals and explainable recommendations. It does not make session changes automatically.
 
-> **Status:** Early starter / API validation required. This package is structured as an OpenCode plugin, but it has not yet been tested against a real OpenCode installation or published to npm.
+> **Status:** Phase 3 (native TUI) is implemented and accepted. Gate 1 runtime validation (Phase 4) is PARTIAL; Gate 2 (handoff preview) was accepted as PARTIAL on 2026-12-15; Gate 3 (release readiness) is **ACCEPTED AS PARTIAL** (2026-12-15); release authorization is **NOT GRANTED** (see `docs/reports/PHASE_4_GATE_3_RELEASE_READINESS.md`). The packed package was installed and loaded in OpenCode v2.5.1 on 2026-12-15. Release remediation is implemented in the working tree (metadata, peer declarations, engines, pack check, CI workflow, Vitest 5) but is uncommitted and not accepted: the remaining advisory dispositions and release authorization are owner decisions, and release authorization is **NOT GRANTED**. The package is **not published** to npm.
 
-## Install (after publishing)
+## Install
+
+GitHub is the primary distribution channel (owner decision, 2026-12-15). npm publication is optional and has not happened; no version exists on npm, so a registry install by package name cannot work yet.
+
+```bash
+# Bare repository: installed once, stays pinned
+opencode plugin add github:tresdos3/opencode-context-sentinel
+
+# Branch: follows main and auto-updates
+opencode plugin add github:tresdos3/opencode-context-sentinel#main
+
+# Pinned tag or full commit hash (recommended for a reproducible install)
+opencode plugin add github:tresdos3/opencode-context-sentinel#v0.1.0
+```
+
+Update with `opencode plugin update [target]`; remove with `opencode plugin remove`. To roll back, re-add the previous tag or full commit hash. If a new version fails to load, OpenCode keeps the previous version running and installed.
+
+**Not exercised for this package:** the GitHub mechanism is documented by OpenCode, but no GitHub install, update or rollback has been performed here. The repository has no git remote, and no push or tag is authorized. Only a local-path install was validated (see Local development).
+
+After npm publication (optional), the registry command would be:
 
 ```bash
 opencode plugin add opencode-context-sentinel
 ```
 
-Pin an exact release:
-
-```bash
-opencode plugin add opencode-context-sentinel@1.0.0
-```
-
-OpenCode installs npm package plugins from its plugin manager. The package name is reserved here as the intended distribution name; it is not published by this starter.
+The current package version is 0.1.0 (`package.json`); nothing is published or released.
 
 ## Local development
 
-Requirements: Bun and a recent OpenCode version with the modular `@opencode/plugin` API.
+Requirements: Node.js with npm for the dev toolchain (validated with Node v26.13.1 and npm 11.20.0; `packageManager` is `npm@11.20.0`) and OpenCode 2.5.1. The `bun` CLI is not installed in this environment; the plugin itself runs only inside OpenCode's embedded Bun runtime (see Supported versions).
 
 ```bash
-bun install
-bun run typecheck
-bun test
+npm install
+npm run typecheck
+npm test
+npm run check:pack
 ```
 
-For local plugin testing, use a local package directory in the OpenCode plugin configuration according to the current OpenCode documentation. Do not assume the npm install command will work until the package is published.
+For local plugin testing, point the OpenCode plugin configuration at a local package directory (a local path entry must be a directory). Gate 3 validated exactly that: a `npm pack` tarball installed into a temp project and loaded from `node_modules/opencode-context-sentinel` by OpenCode v2.5.1. GitHub and registry installs remain unexercised.
 
-## What is planned
+## Supported versions
 
-- Context utilization display when OpenCode exposes reliable metrics.
-- Session activity indicators.
-- Explainable health levels: healthy, attention, consider compacting, consider new session, unknown.
-- Advisory recommendations only.
-- Handoff summary for starting a new session.
-- Native OpenCode TUI presentation.
+- **OpenCode:** 2.5.1 only (the version validated at runtime). Other versions are unknown.
+- **Plugin SDK:** `@opencode/plugin` 2.5.1. It is a required peer (`~2.5.1`) and an exact devDependency (`2.5.1`).
+- **Host runtime:** OpenCode embeds Bun. The package declares `engines.bun >=1.4.4` (the validated floor); the host itself declares `>=1.4.0`, and 1.4.4 is the validated version. The plugin runs only in that Bun-hosted runtime.
+- **Node.js:** not supported for loading the plugin. Importing the installed package with Node fails with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` (Node cannot strip types inside `node_modules` and cannot run TSX). Node/npm are used only as the development toolchain (Node 26.13.1, npm 11.20.0, Vitest 5.1.2).
+- **Peers validated:** `@opentui/core` and `@opentui/solid` 0.9.17 (declared `^0.9.17`; 0.9.18 was accepted by the range and loaded in the packed runtime), `solid-js` 1.9.21 (declared `^1.9.12`).
+- There is no build step: the package ships raw TypeScript/TSX, which matches the official OpenCode plugin documentation for Bun-hosted plugins.
+
+## Current behavior
+
+- The SDK-free `src/tui-wiring.ts` owns the six subscriptions (`session.usage.updated`, `session.compaction.started`/`ended`/`failed`, `session.idle`, `session.deleted`); `src/tui.tsx` is glue only.
+- It keeps bounded in-memory per-session token and compaction aggregates (default 32 entries, 5-minute TTL). Compaction events require a durable `seq` and are dropped without one; snapshots are sanitized field-by-field and always keyed to the requested session ID.
+- For the active TUI session, it pulls `experimental.session.contextUsage` with `includeText: false` (`topItems` omitted); failures resolve to `unavailable`, never zero.
+- A compact indicator in the prompt footer shows `ctx 61%` for measured numbers, `ctx ~61%` for estimates, and `ctx ?` when telemetry is unavailable.
+- A measured zero after compaction is treated as unverified: the indicator shows `ctx 0%?` (or `ctx ?` when utilization is unresolved), a healthy assessment becomes Unknown/Inspect with one "unverified zero" reason, and the Context row is suffixed ` - unverified`. The numbers and their source stay visible; no estimate is substituted. A true zero without compaction stays Healthy 0%.
+- The details panel (`ctrl+g`, command palette, or `/context`) shows context used/limit, the source and confidence, the health assessment, the recommendation, compaction state, and the evaluator's reasons. Estimates are always labelled as estimates.
+- The handoff preview (`/handoff` or the command palette) opens an editable draft of a session handoff with read-only context provenance above the editor and a live character count/validity line. The editable text never includes the session ID, timestamp, paths, model, error, or cost. An explicit confirm (`ctrl+o`) is required; `esc` cancels. It performs no session action and persists nothing, and the confirmed content is not retained after the dialog closes.
+- Recommendations are informational only: fork or new-session advice is text, never an action.
+- The session/model fallback is implemented and tested but not wired.
+- No automatic session changes; recommendations remain advisory.
+
+## Commands
+
+- `/context` or `ctrl+g` or the command palette ("Context Sentinel: context details") - toggle the details panel.
+- `/handoff` or the command palette ("Context Sentinel: handoff preview") - open the editable handoff preview.
+
+## Planned
+
+- Commit the remediation, run CI, and complete R6 revalidation (GitHub install, update and rollback).
+- Resolve the remaining advisory dispositions (the signed tar exception or a block) and obtain release authorization.
+- Optional npm publication after those steps.
 
 ## Safety and limitations
 
 - No automatic compaction, session switching, forking, or deletion.
 - No claim to measure model quality or whether a model is "forgetting".
-- Missing telemetry is shown as unavailable, never treated as zero.
+- Missing telemetry is reported as unavailable, never treated as zero.
 - Topic drift detection is not implemented in this starter.
 - Exact thresholds will be selected after observing real telemetry from supported OpenCode versions.
+- Only OpenCode 2.5.1 has been validated; the plugin cannot be loaded by Node.js (Bun/OpenCode host only).
+- The Solid JSX shell is not executed by the test suite (no Solid JSX transform); its logic lives in tested SDK-free modules.
+- Registry and GitHub installation are unexercised; Gate 3 used a local path entry, and the package is unpublished.
+- Known dependency advisories: 16 entries in the dev/peer tree (0 critical, 1 high via `@opencode/plugin` -> tar, 15 moderate) after the Vitest 5.1.2 upgrade, versus 19 entries (2 critical) before. `npm audit --omit=dev` reports 0 only because `dependencies` is empty; that is NOT a fix of the tar chain, and consumers still install tar through the auto-installed required peer. The signed time-boxed tar exception remains an owner decision.
 
 ## Project structure
 
 ```text
 src/
   domain/                 # Framework-independent types and rules
+    context.ts
+    evaluator.ts
+    percent.ts
+    telemetry.ts
   application/            # Use cases
-  adapters/opencode/      # OpenCode API integration
-  tui/                    # Native TUI part
+    context-status.ts     # Presentation view model (no SDK, no JSX)
+    context-telemetry.ts
+    handoff-preview.ts    # Editable handoff preview state machine (no SDK, no JSX)
+    handoff.ts
+    telemetry-store.ts
+  adapters/opencode/      # Structural mapping from OpenCode payloads
+    context-usage.ts
+    events.ts
+    numeric.ts
+    session-fallback.ts
+    token-usage.ts
   index.ts                # Server plugin entry
-  tui.tsx                 # TUI plugin entry
+  tui.tsx                 # TUI plugin entry (glue: client, event source, slots, commands, JSX)
+  tui-wiring.ts           # SDK-free subscriptions, active-session resolution, cleanup
 docs/
   PROJECT_SPEC.md
   ARCHITECTURE.md
+  API_VALIDATION.md
   ROADMAP.md
   DECISIONS.md
+  CLEANUP_TASKS.md
+  PUBLISHING.md
 tests/
-  unit/
+  fixtures/               # Events, contextUsage payloads, fake ports, clocks
+  unit/                   # Evaluator, adapters, store, fetch, events, state, redaction
+  integration/            # Adapters -> evaluator, composed TUI wiring
 ```
 
 ## Package layout
@@ -77,9 +138,11 @@ This package exports two parts:
 
 The modular plugin API and package export structure follow the current OpenCode plugin documentation. Validate compatibility with the exact OpenCode version you target before publishing.
 
+`npm run check:pack` asserts the exact 20-file inventory (the size is printed, not asserted), the exact export keys and every `exports` target, no dev-only or test-like files under `src`, and no install lifecycle scripts. CI (`.github/workflows/ci.yml`) is authored, not executed - status unknown.
+
 ## Development status
 
-This ZIP is a plugin-ready project scaffold with a minimal server entry and domain evaluator. The TUI entry is intentionally conservative pending validation of the current TUI SDK types and available context telemetry. It should be treated as a development starter, not a production release.
+This is a development starter, not a production release. Phase 2 added an SDK-free telemetry domain, a bounded in-memory store, event and context-usage adapters, a session/model fallback, and SDK-free TUI wiring. Phase 3 added the presentation view model and the TUI surface: a footer indicator, a details panel, and the `ctrl+g`/palette/`/context` details command (plus the Gate 2 `/handoff` preview command), all read-only. `npx tsc --noEmit` passes and the suite passes on Vitest 5.1.2 (17 files, 371 tests). The JSX shell itself is not executed by the suite because the test setup has no Solid JSX transform; its logic lives in tested SDK-free modules. Phase 3 is accepted with three recorded caveats: `ctrl+g` is provisional until runtime keymap testing, rendering is plain text until theme integration is validated, and the footer may not refresh on a session switch until the next event. Gate 1 runtime validation is PARTIAL and remains open (see `docs/reports/PHASE_4_GATE_1_RUNTIME_VALIDATION.md`); Gate 2 (handoff preview) was accepted as PARTIAL on 2026-12-15 (see `docs/reports/PHASE_4_GATE_2_HANDOFF_PREVIEW.md`); Gate 3 (release readiness) is ACCEPTED AS PARTIAL (2026-12-15); release authorization is NOT GRANTED (see `docs/reports/PHASE_4_GATE_3_RELEASE_READINESS.md`). Behavior as an installed package was validated at Gate 3 for loading and command registration only (OpenCode v2.5.1, local path entry); the server entry remains a minimal stub. The release state is uncommitted: committing, tagging and pushing are owner actions, and nothing is published or released.
 
 ## License
 
