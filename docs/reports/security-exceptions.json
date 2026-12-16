@@ -1,0 +1,62 @@
+{
+  "exceptions": [
+    {
+      "id": "EXC-2026-12-15-TAR",
+      "package": "tar",
+      "raised": "2026-12-15",
+      "signed": false,
+      "signedBy": null,
+      "signedAt": null,
+      "signature": null,
+      "document": "EXC-2026-12-15-TAR.md",
+      "documentSha256": "b065b03c9c5ace3210e460e256da8d01c5d0f8f26b17a1782201be670b908c56",
+      "review": "2027-01-15",
+      "expires": "2027-02-15",
+      "advisories": [
+        "GHSA-25MM-R35J-6HGM",
+        "GHSA-MHQM-9WJ8-W7R4",
+        "GHSA-JMJ2-9C5Q-VW73",
+        "GHSA-HQGX-P3R3-2CFG",
+        "GHSA-GVRF-JX37-RJV5",
+        "GHSA-6WWR-G865-F46R",
+        "GHSA-4PF9-5FPX-XMR6",
+        "GHSA-3WWJ-8J6R-Q339",
+        "GHSA-98V3-7XJR-FG83",
+        "GHSA-WPWG-R92P-FJJH",
+        "GHSA-RGJP-P5J7-W36X",
+        "GHSA-QV2W-FC3H-PM27",
+        "GHSA-P96F-8XJ2-G85P",
+        "GHSA-MPG7-VG3P-WC3M",
+        "GHSA-FFHW-4R4Q-5CWV",
+        "GHSA-7C32-79XJ-J3JP",
+        "GHSA-72FP-85CC-G945",
+        "GHSA-XM6H-2993-3CH9",
+        "GHSA-9HMX-4F52-V64X",
+        "GHSA-9239-V992-P74F",
+        "GHSA-5QXQ-CGM8-6J7R",
+        "GHSA-343G-5V7X-X325"
+      ]
+    }
+  ],
+  "moderateDispositions": {
+    "review": "2027-01-15",
+    "note": "All 15 moderate entries share the @opencode/util production chain; no compatible fix exists upstream as of 2026-12-15.",
+    "packages": [
+      "@npmcli/arborist",
+      "@npmcli/config",
+      "@npmcli/map-workspaces",
+      "@npmcli/metavuln-calculator",
+      "@opencode/plugin",
+      "@opencode/util",
+      "@sigstore/tuf",
+      "@tufjs/models",
+      "glob",
+      "ignore-walk",
+      "minimatch",
+      "npm-packlist",
+      "pacote",
+      "sigstore",
+      "tuf-js"
+    ]
+  }
+}
