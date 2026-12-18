@@ -53,3 +53,5 @@ Implemented: the SDK-free `src/application/context-status.ts` builds every displ
 - Theme integration: the TUI renders plain text until runtime validation confirms layout; theme keys were never validated (`@opencode/theme` is not installed here).
 - Keymap conflict testing: `ctrl+g` is provisional until tested against the host's bindings at runtime; the command palette and `/context` remain alternatives.
 - Runtime validation in a real OpenCode installation (also blocks Phase 4 release work).
+
+Historical note: the `14 files, 305 tests` figure above is from 2026-12; the current suite is 22 files / 606 tests.

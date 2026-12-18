@@ -1,6 +1,7 @@
 name: CI
 
-# Authored, not executed yet. CI green is necessary, not sufficient: release
+# CI run #1 failed at the consumer-shape audit while the tar exception is
+# unsigned. CI green is necessary, not sufficient: release
 # still requires the R6 OpenCode 2.5.1 runtime matrix (SDK absent and present),
 # the tag-based GitHub install check, update/rollback verification and the D12
 # owner checkpoints. Release authorization is NOT GRANTED.

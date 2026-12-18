@@ -9,7 +9,7 @@ Facts below were verified locally against the installed SDK type declarations. I
 - SDK: `@opencode/plugin` 2.5.1, installed with npm (`package-lock.json`, `node_modules`)
 - Dependency declarations: `@opencode/plugin` is a required peer `~2.5.1` with an exact devDependency `2.5.1` (remediated 2026-12-15; the earlier `"latest"` drift is gone); all findings are version-specific
 - Toolchain: macOS, Node v26.13.1, npm 11.20.0; bun is not installed
-- Checks (2026-12-15 re-run): `npx tsc --noEmit` passes; `npx vitest run` passes (16 files, 355 tests)
+- Checks (2026-12-15 re-run): `npx tsc --noEmit` passes; `npx vitest run` passes (16 files, 355 tests; historical - the current suite is 22 files / 606 tests)
 
 ## Supported versions (Gate 3, 2026-12-15; declarations updated 2026-12-15)
 
@@ -17,11 +17,11 @@ Facts below were verified locally against the installed SDK type declarations. I
 - Declared support: `@opencode/plugin` required peer `~2.5.1` with exact dev pin `2.5.1`; `@opentui/core` and `@opentui/solid` `^0.9.17`; `solid-js` `^1.9.12`; `engines.bun >=1.4.4`; `packageManager npm@11.20.0`. 0.9.18 was accepted by `^0.9.17` and loaded in the packed runtime; all other versions are untested.
 - The OpenCode host embeds Bun (host engines: bun >=1.4.0; 1.4.4 validated). The plugin is Bun/OpenCode-host only.
 - Node cannot load the package: importing the installed package with Node fails with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING` (Node cannot strip types inside `node_modules` and cannot run TSX). There is no build step; shipping raw TS/TSX matches the official OpenCode plugin docs.
-- Installed artifact (observed, not archived as a retained artifact): the `npm pack` tarball (20 files, 23,148 bytes at Gate 3; 24,172 bytes after the metadata remediation) was installed into a clean temp project and OpenCode v2.5.1 loaded it from `<gate>/consumer/node_modules/opencode-context-sentinel`. Both TUI commands registered in the palette: "Context Sentinel: context details" (`ctrl+g`) and "Context Sentinel: handoff preview". A bare package-name entry instead triggered a registry install (404, package unpublished), so registry-based `opencode plugin add` cannot work until publication.
+- Installed artifact (observed, not archived as a retained artifact): the `npm pack` tarball (20 files, 23,148 bytes at Gate 3; 24,172 bytes after the metadata remediation) was installed into a clean temp project and OpenCode v2.5.1 loaded it from `<gate>/consumer/node_modules/opencode-context-sentinel`. Both TUI commands registered in the palette: "Context Sentinel: context details" (`ctrl+g`) and "Context Sentinel: handoff preview". A bare package-name entry instead triggered a registry install (404, package unpublished), so registry-based `opencode plugin add` cannot work until publication. (Historical counts: the current pack is **25 files / 45,471 bytes**, verified by `npm run check:pack`.)
 
-## Distribution and CI status (2026-12-15)
+## Distribution and CI status (updated 2026-12-18)
 
-GitHub-first distribution is the owner decision (D12). Only the documented OpenCode mechanism is recorded; none of it has been exercised for this package: there is no git remote, and no push, tag or publish is authorized.
+GitHub-first distribution is the owner decision (D12). Only the documented OpenCode mechanism is recorded; none of it has been exercised for this package: a remote `origin` exists and `main` was pushed at `340da63`, but no tag exists and no push, tag or publish is authorized in this task.
 
 - Install: `opencode plugin add github:tresdos3/opencode-context-sentinel` (bare repository: stays pinned), `...#main` (branch: auto-updates), or a tag/full commit hash (pinned). Documented spec variants also include HTTPS, SSH and npm's `::path:` subdirectory selector.
 - Update: `opencode plugin update [target]`; `opencode plugin check` reports; `opencode plugin remove` uninstalls.
@@ -29,7 +29,7 @@ GitHub-first distribution is the owner decision (D12). Only the documented OpenC
 - Local path entries must be directories; the Gate 3 load used that form.
 - GitHub install, update and rollback remain **UNEXERCISED** for this package. Registry install is impossible while unpublished.
 
-CI: `.github/workflows/ci.yml` is authored, **NOT executed** - status **UNKNOWN**. The lockfile, workflow and `scripts/check-pack.mjs` are part of the proposed public snapshot; no commit has been made, so no first run is possible yet.
+CI: `.github/workflows/ci.yml` has run once. Run #1 on `main` at `340da63` concluded **failure**, with only the consumer-shape audit step failing while the tar exception is unsigned. Later changes, including this R1 pass, are uncommitted in the working tree; a green run on the committed tree is still required.
 
 ## Verified facts
 
@@ -88,7 +88,7 @@ Validated against the installed 2.5.1 types plus an isolated TUI run (HOME/XDG-i
 - `Escape` closes the dialog through the host's `onClose` callback (the plugin's cancel/dismiss path); observed.
 - No clipboard read is exposed; the renderer has only an OSC52 write path, and the plugin does not use it.
 - Observed: `/handoff` appeared in slash completion and opened the dialog; it rendered provenance and a 365-character generated draft (valid); typing produced 368 characters (edited, valid); `Escape` cancelled; `ctrl+o` confirmed and closed. The confirmation toast was not captured (unverified), and the confirmed content was not retrievable by design.
-- Checks (2026-12-15): `npx tsc --noEmit` passes; `npx vitest run` passes (16 files, 355 tests).
+- Checks (2026-12-15): `npx tsc --noEmit` passes; `npx vitest run` passes (16 files, 355 tests; historical - the current suite is 22 files / 606 tests).
 
 ## Phase 2 consumption map
 
@@ -109,7 +109,7 @@ Subscriptions are owned by the SDK-free `src/tui-wiring.ts`; `src/tui.tsx` only 
 - The TUI active session comes from `ctx.ui.router.current()` only when `route.type === "session"`. Startup, `session.idle`, and `session.deleted` trigger a pull for the active session; a throwing accessor is treated as "no active session".
 - The payload's own `sessionID` is not trusted: snapshots are stored and returned under the requested session ID.
 - `ctx.session.get` returns `SessionInfo`, which has no context limit. The server `ctx.model` read surface is `list` and `default` (`default` returns `{ location, data }`); `ctx.model.get` does not exist. The limit must be read from `data.limit.context`, so server-side fallback wiring is deferred until a consumer exists.
-- These are `experimental.*` surfaces; behavior is validated only against OpenCode v2.5.1 and may change.
+- These are `experimental.*` surfaces; behavior was validated against OpenCode v2.5.1 and partially against v2.6.1 (Phase 2/3 TUI validation) and may change.
 
 ### Phase 3 UI surface
 
@@ -159,7 +159,7 @@ All displayed strings come from the SDK-free `src/application/context-status.ts`
 - Whether `session.usage.recorded` becomes subscribable in a later release; as installed, it is not.
 - TUI rendering behavior at runtime: the footer indicator, details panel, `/context`, palette entry, and `ctrl+g` toggle were observed in Gate 1 (item 19). Slot layout details, whether `render` inputs update reactively as documented, panel focus/close semantics, and keymap conflict resolution remain unverified beyond that observation.
 - Whether the Solid JSX shell can be executed in this project's test setup: vitest has no Solid JSX transform and only collects `.test.ts`, so `src/tui.tsx` is untested by the suite; its logic is kept in the tested SDK-free modules.
-- Behavior against other OpenCode versions is unknown; validated only against v2.5.1.
+- Behavior against other OpenCode versions is unknown; runtime-validated on v2.5.1 and partially on v2.6.1, with a declared SDK peer range of `~2.5.1`.
 
 ## Rules
 

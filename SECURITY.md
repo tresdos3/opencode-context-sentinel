@@ -2,8 +2,10 @@
 
 ## Supported versions
 
-Context Sentinel is validated only against **OpenCode 2.5.1** (host Bun runtime; the package declares
-`engines.bun >=1.4.4`). Node.js cannot load the plugin. The package is **unreleased** (0.1.0): no
+Context Sentinel has been runtime-validated on **OpenCode 2.5.1** (release gates) and partially on
+**2.6.1** (Phase 2/3 TUI validation); the declared SDK peer range is `~2.5.1`, so other versions
+remain unsupported and unknown. The host runs Bun and the package declares `engines.bun >=1.4.4`.
+Node.js cannot load the plugin. The package is **unreleased** (0.1.0): no
 released version is currently supported, and no release is authorized, tagged or published, so
 security fixes can only land in the repository for now.
 
@@ -17,16 +19,21 @@ include the plugin and OpenCode versions, a reproduction, and the impact you obs
 
 ## Scope
 
-Context Sentinel is advisory. It never compacts, forks, creates, switches or deletes sessions. It
-keeps bounded in-memory aggregates only (default 32 sessions, 5-minute TTL, cleared on dispose):
-session IDs and numeric context/compaction totals are held in memory and never persisted. The
-server entry stores only a boolean "loaded" flag in host storage. The plugin makes no network
-access of its own; it reads context through host plugin APIs, including the **experimental**
-`experimental.session.contextUsage` endpoint requested with `includeText: false` and without
-`topItems`. Prompt or tool text, message/part IDs, file paths, model references, errors and costs
-are never retained. Handoff drafts are held in memory only while the dialog is open and are not
-retained after it closes. Host event payloads are treated as untrusted and sanitized field by
-field.
+Context Sentinel is advisory. It never compacts, forks, switches away from, or deletes sessions, and it
+never acts automatically. After an explicit, two-step user confirmation it can create one
+independent session in the source session's directory, queue the approved handoff summary there
+with `resume: false` (without starting the agent), and open that new session only after the queue
+is accepted.
+It keeps bounded in-memory aggregates only (default 32 sessions, 5-minute TTL, cleared on
+dispose): session IDs and numeric context/compaction totals are held in memory and never
+persisted. The server entry stores only a boolean "loaded" flag in host storage. The plugin makes
+no network access of its own; it reads context through host plugin APIs, including the
+**experimental** `experimental.session.contextUsage` endpoint requested with `includeText: false`
+and without `topItems`. Prompt or tool text, message/part IDs, file paths, model references,
+errors and costs are never persisted. Handoff drafts and continuation run state (pinned IDs,
+frozen summary) are held in memory only while the dialog is open and are discarded when it
+closes; nothing is written to disk, the clipboard, or another destination. Host event payloads
+are treated as untrusted and sanitized field by field.
 
 ## Known advisories
 

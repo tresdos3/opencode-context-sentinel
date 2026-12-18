@@ -183,3 +183,22 @@ Sections above record the pre-restaging 65-path state; this section supersedes t
 ```sh
 git add -- .github/workflows/ci.yml .gitignore docs/API_VALIDATION.md docs/ARCHITECTURE.md docs/CLEANUP_TASKS.md docs/DECISIONS.md docs/PROJECT_SPEC.md docs/PUBLISHING.md docs/reports/COMMIT_MANIFEST.md docs/reports/EXC-2026-12-15-TAR.md docs/reports/PHASE_1_COMPLETION.md docs/reports/PHASE_2_COMPLETION.md docs/reports/PHASE_3_COMPLETION.md docs/reports/PHASE_4_GATE_1_ANOMALY_INVESTIGATION.md docs/reports/PHASE_4_GATE_1_RUNTIME_VALIDATION.md docs/reports/PHASE_4_GATE_2_HANDOFF_PREVIEW.md docs/reports/PHASE_4_GATE_3_RELEASE_READINESS.md docs/reports/PHASE_4_RELEASE_REMEDIATION_PLAN.md docs/reports/security-exceptions.json docs/ROADMAP.md LICENSE package-lock.json package.json README.md scripts/audit-policy.mjs scripts/check-pack.mjs SECURITY.md src/adapters/opencode/context-usage.ts src/adapters/opencode/events.ts src/adapters/opencode/numeric.ts src/adapters/opencode/session-fallback.ts src/adapters/opencode/token-usage.ts src/application/context-status.ts src/application/context-telemetry.ts src/application/handoff-preview.ts src/application/handoff.ts src/application/telemetry-store.ts src/domain/context.ts src/domain/evaluator.ts src/domain/percent.ts src/domain/telemetry.ts src/index.ts src/tui-wiring.ts src/tui.tsx tests/fixtures/clock.ts tests/fixtures/fakes.ts tests/fixtures/rich-telemetry.ts tests/integration/adapters-evaluator.test.ts tests/integration/handoff-preview-flow.test.ts tests/integration/tui-wiring.test.ts tests/unit/audit-policy.test.ts tests/unit/context-fetch.test.ts tests/unit/context-status-hardening.test.ts tests/unit/context-status.test.ts tests/unit/context-usage.test.ts tests/unit/evaluator.test.ts tests/unit/event-reducer.test.ts tests/unit/fixture-redaction.test.ts tests/unit/handoff-preview.test.ts tests/unit/percent.test.ts tests/unit/server-fallback.test.ts tests/unit/session-state.test.ts tests/unit/token-usage.test.ts tests/unit/tui-wiring.test.ts tsconfig.json vitest.config.ts
 ```
+
+## R2 proposed manifest (2026-12-18) - supersedes the above for the next commit
+
+- Git state: HEAD `340da63` on `main`; `origin` exists; no tags or releases. `.git/info/exclude` now hides the local harness paths and `docs/reports/executions/`.
+- Do **not** reuse the 66-path staging command above. The next commit is 21 paths: 12 modified tracked files + 9 new source/test files.
+- Excluded from the commit: `.opencode/`, `skills/`, `templates/`, `opencode.jsonc`, `docs/reports/executions/` (local-only), `node_modules/` (ignored), and all gate/temp artifacts. No generated, sensitive, or unrelated file is visible.
+
+Modified tracked (12):
+`.github/workflows/ci.yml`, `LICENSE`, `README.md`, `SECURITY.md`, `docs/API_VALIDATION.md`, `docs/DECISIONS.md`, `docs/PUBLISHING.md`, `docs/ROADMAP.md`, `docs/reports/COMMIT_MANIFEST.md`, `package-lock.json`, `package.json`, `src/tui.tsx`.
+
+New (9):
+`src/application/context-presentation.ts`, `src/application/handoff-continuation.ts`, `src/application/handoff-presentation.ts`, `src/application/theme-roles.ts`, `tests/integration/handoff-continuation-flow.test.ts`, `tests/unit/context-presentation.test.ts`, `tests/unit/handoff-continuation.test.ts`, `tests/unit/handoff-presentation.test.ts`, `tests/unit/theme-roles.test.ts`.
+
+Rationale: the nine new files plus `src/tui.tsx` and `docs/DECISIONS.md` are the approved continuation work; the remaining modified files are R1 metadata/license/documentation changes. `private: true` blocks npm publication; the tar exception stays unsigned.
+
+Proposed commit message:
+`feat: add confirmed handoff continuation and release metadata`
+
+Expected CI: `.github/workflows/ci.yml` on push to `main`; all steps should pass except the consumer-shape audit, which remains red while the tar exception is unsigned.
